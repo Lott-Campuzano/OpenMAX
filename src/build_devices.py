@@ -565,8 +565,248 @@ def build_openvisual():
     return verify(path, "audio_effect")
 
 
+# ==========================================================================
+# 5) OpenGrowl  --  efecto de audio, growls de Dubstep / DnB / Hybrid Trap
+# ==========================================================================
+def build_growl():
+    p = Patcher()
+
+    MODOS = ["Dubstep", "Drum & Bass", "Hybrid Trap"]
+
+    # ---- interfaz --------------------------------------------------------
+    title(p, "OpenGrowl", w=260)
+
+    m_mode = menu(p, "Modo", MODOS, rect=[20, 50, 160, 18],
+                  pres=[10, 38, 160, 18], initial=0)
+    d_drive = dial(p, "Drive", 0, 100, 40, rect=[20, 90, 44, 47],
+                   pres=[10, 78, 44, 47])
+    d_cut = dial(p, "Filtro Hz", 40, 8000, 800, rect=[80, 90, 44, 47],
+                 pres=[70, 78, 44, 47])
+    d_res = dial(p, "Resonancia", 0, 1, 0.4, rect=[140, 90, 44, 47],
+                 pres=[130, 78, 44, 47])
+    note(p, "Drive   Filtro   Res", rect=[20, 138, 90, 14], pres=[20, 126, 90, 14])
+
+    d_rate = dial(p, "Wobble rate", 0, 20, 6, rect=[20, 158, 44, 47],
+                  pres=[10, 146, 44, 47])
+    d_depth = dial(p, "Wobble depth", 0, 100, 50, rect=[80, 158, 44, 47],
+                   pres=[70, 146, 44, 47])
+    d_bit = dial(p, "Bitcrush", 0, 24, 8, rect=[140, 158, 44, 47],
+                 pres=[130, 146, 44, 47])
+    note(p, "Rate   Depth   Bit", rect=[20, 206, 90, 14], pres=[20, 194, 90, 14])
+
+    d_lvl = dial(p, "Nivel", 0, 1, 0.8, rect=[200, 110, 44, 47],
+                 pres=[190, 98, 44, 47])
+    note(p, "Nivel", rect=[200, 158, 40, 14], pres=[190, 146, 40, 14])
+
+    # ---- procesamiento de audio ------------------------------------------
+    ai = p.add("plugin~", patching_rect=[20, 250, 60, 20], numinlets=2,
+               numoutlets=2, id=p.get_id("plugin~"))
+    dist = p.add("*~ 2.0", patching_rect=[100, 250, 60, 20], numinlets=1,
+                 numoutlets=1, id=p.get_id("*~"))
+    tanh = p.add("tanh~", patching_rect=[180, 250, 60, 20], numinlets=1,
+                 numoutlets=1, id=p.get_id("tanh~"))
+
+    lf = p.add("lores~ 800 0.4", patching_rect=[260, 250, 80, 20], numinlets=3,
+               numoutlets=1, id=p.get_id("lores~"))
+    lfo = p.add("cycle~ 6", patching_rect=[360, 250, 60, 20], numinlets=1,
+                numoutlets=1, id=p.get_id("cycle~"))
+    lfo_amp = p.add("*~ 400", patching_rect=[440, 250, 60, 20], numinlets=2,
+                    numoutlets=1, id=p.get_id("*~"))
+    lfo_off = p.add("+~ 800", patching_rect=[520, 250, 60, 20], numinlets=2,
+                    numoutlets=1, id=p.get_id("+~"))
+
+    bit = p.add("downsample~ 8", patching_rect=[600, 250, 80, 20], numinlets=1,
+                numoutlets=1, id=p.get_id("downsample~"))
+    gain = p.add("*~ 0.8", patching_rect=[700, 250, 60, 20], numinlets=2,
+                 numoutlets=1, id=p.get_id("*~"))
+    po = p.add("plugout~", patching_rect=[780, 250, 60, 20], numinlets=2,
+               numoutlets=0, id=p.get_id("plugout~"))
+
+    link(p, ai, dist, inlet=0, outlet=0)
+    link(p, dist, tanh, inlet=0, outlet=0)
+    link(p, tanh, lf, inlet=0, outlet=0)
+
+    link(p, lfo, lfo_amp, inlet=0, outlet=0)
+    link(p, d_rate, lfo, inlet=0, outlet=0)
+    link(p, d_depth, lfo_amp, inlet=1, outlet=0)
+    link(p, lfo_amp, lfo_off, inlet=1, outlet=0)
+    link(p, lfo_off, lf, inlet=1, outlet=0)
+
+    link(p, lf, bit, inlet=0, outlet=0)
+    link(p, d_bit, bit, inlet=0, outlet=0)
+    link(p, bit, gain, inlet=0, outlet=0)
+    link(p, d_lvl, gain, inlet=1, outlet=0)
+    link(p, gain, po, inlet=0, outlet=0)
+    link(p, gain, po, inlet=1, outlet=0)
+
+    path = os.path.join(DEV, "OpenGrowl.amxd")
+    finish(p, path, "audio_effect", 880)
+    return verify(path, "audio_effect")
+
+
+# ==========================================================================
+# 6) OpenColor  --  efecto de audio, Color Bass y Chiptune
+# ==========================================================================
+def build_color():
+    p = Patcher()
+
+    MODOS = ["Color Bass", "Chiptune"]
+    WAVES = ["Pulse", "Square", "Saw", "Noise"]
+
+    # ---- interfaz --------------------------------------------------------
+    title(p, "OpenColor", w=260)
+
+    m_mode = menu(p, "Modo", MODOS, rect=[20, 50, 140, 18],
+                  pres=[10, 38, 140, 18], initial=0)
+    m_wave = menu(p, "Osc", WAVES, rect=[180, 50, 120, 18],
+                  pres=[170, 38, 120, 18], initial=0)
+    d_bit = dial(p, "Bitcrush", 0, 24, 4, rect=[20, 90, 44, 47],
+                 pres=[10, 78, 44, 47])
+    d_rate = dial(p, "Arp rate", 0, 30, 8, rect=[80, 90, 44, 47],
+                  pres=[70, 78, 44, 47])
+    d_cut = dial(p, "Filtro Hz", 100, 6000, 1200, rect=[140, 90, 44, 47],
+                 pres=[130, 78, 44, 47])
+    note(p, "Bit   Arp   Filtro", rect=[20, 138, 100, 14], pres=[20, 126, 100, 14])
+
+    d_res = dial(p, "Resonancia", 0, 1, 0.6, rect=[20, 158, 44, 47],
+                 pres=[10, 146, 44, 47])
+    d_mix = dial(p, "Mix seco/wet", 0, 100, 50, rect=[80, 158, 44, 47],
+                 pres=[70, 146, 44, 47])
+    d_lvl = dial(p, "Nivel", 0, 1, 0.8, rect=[140, 158, 44, 47],
+                 pres=[130, 146, 44, 47])
+    note(p, "Res   Mix   Nivel", rect=[20, 206, 110, 14], pres=[20, 194, 110, 14])
+
+    # ---- procesamiento de audio ------------------------------------------
+    ai = p.add("plugin~", patching_rect=[20, 250, 60, 20], numinlets=2,
+               numoutlets=2, id=p.get_id("plugin~"))
+    osc = p.add("saw~ 220", patching_rect=[100, 250, 70, 20], numinlets=1,
+                numoutlets=1, id=p.get_id("saw~"))
+    noise = p.add("noise~", patching_rect=[190, 250, 60, 20], numinlets=0,
+                  numoutlets=1, id=p.get_id("noise~"))
+    sel = p.add("selector~ 2", patching_rect=[270, 250, 80, 20], numinlets=3,
+                numoutlets=1, id=p.get_id("selector~"))
+    link(p, m_wave, sel, inlet=0, outlet=0)
+    link(p, osc, sel, inlet=1, outlet=0)
+    link(p, noise, sel, inlet=2, outlet=0)
+
+    bit = p.add("downsample~ 4", patching_rect=[370, 250, 90, 20], numinlets=1,
+                numoutlets=1, id=p.get_id("downsample~"))
+    link(p, d_bit, bit, inlet=0, outlet=0)
+    link(p, sel, bit, inlet=0, outlet=0)
+
+    lf = p.add("lores~ 1200 0.6", patching_rect=[480, 250, 80, 20], numinlets=3,
+               numoutlets=1, id=p.get_id("lores~"))
+    link(p, bit, lf, inlet=0, outlet=0)
+    link(p, d_cut, lf, inlet=1, outlet=0)
+    link(p, d_res, lf, inlet=2, outlet=0)
+
+    arp = p.add("phasor~ 8", patching_rect=[580, 250, 70, 20], numinlets=1,
+                numoutlets=1, id=p.get_id("phasor~"))
+    link(p, d_rate, arp, inlet=0, outlet=0)
+
+    mix = p.add("*~ 0.5", patching_rect=[670, 250, 60, 20], numinlets=2,
+                numoutlets=1, id=p.get_id("*~"))
+    link(p, arp, mix, inlet=0, outlet=0)
+    link(p, d_mix, mix, inlet=1, outlet=0)
+
+    gain = p.add("*~ 0.8", patching_rect=[750, 250, 60, 20], numinlets=2,
+                 numoutlets=1, id=p.get_id("*~"))
+    link(p, lf, gain, inlet=0, outlet=0)
+    link(p, d_lvl, gain, inlet=1, outlet=0)
+
+    po = p.add("plugout~", patching_rect=[830, 250, 60, 20], numinlets=2,
+               numoutlets=0, id=p.get_id("plugout~"))
+    link(p, gain, po, inlet=0, outlet=0)
+    link(p, gain, po, inlet=1, outlet=0)
+
+    path = os.path.join(DEV, "OpenColor.amxd")
+    finish(p, path, "audio_effect", 920)
+    return verify(path, "audio_effect")
+
+
+# ==========================================================================
+# 7) OpenNature  --  efecto de audio, sonidos naturales (Nurture style)
+# ==========================================================================
+def build_nature():
+    p = Patcher()
+
+    MODOS = ["Agua", "Pasto/Viento", "Ambiente"]
+
+    # ---- interfaz --------------------------------------------------------
+    title(p, "OpenNature", w=260)
+
+    m_mode = menu(p, "Modo", MODOS, rect=[20, 50, 160, 18],
+                  pres=[10, 38, 160, 18], initial=0)
+    d_rate = dial(p, "Flujo", 0, 100, 40, rect=[20, 90, 44, 47],
+                  pres=[10, 78, 44, 47])
+    d_cut = dial(p, "Filtro Hz", 200, 5000, 800, rect=[80, 90, 44, 47],
+                 pres=[70, 78, 44, 47])
+    d_res = dial(p, "Resonancia", 0, 1, 0.3, rect=[140, 90, 44, 47],
+                 pres=[130, 78, 44, 47])
+    note(p, "Flujo   Filtro   Res", rect=[20, 138, 110, 14], pres=[20, 126, 110, 14])
+
+    d_pad = dial(p, "Pad", 0, 100, 30, rect=[20, 158, 44, 47],
+                 pres=[10, 146, 44, 47])
+    d_space = dial(p, "Espacio", 0, 100, 40, rect=[80, 158, 44, 47],
+                   pres=[70, 146, 44, 47])
+    d_lvl = dial(p, "Nivel", 0, 1, 0.7, rect=[140, 158, 44, 47],
+                 pres=[130, 146, 44, 47])
+    note(p, "Pad   Espacio   Nivel", rect=[20, 206, 120, 14], pres=[20, 194, 120, 14])
+
+    # ---- procesamiento de audio ------------------------------------------
+    ai = p.add("plugin~", patching_rect=[20, 250, 60, 20], numinlets=2,
+               numoutlets=2, id=p.get_id("plugin~"))
+
+    noise = p.add("noise~", patching_rect=[100, 250, 60, 20], numinlets=0,
+                  numoutlets=1, id=p.get_id("noise~"))
+    lf = p.add("lores~ 800 0.3", patching_rect=[180, 250, 80, 20], numinlets=3,
+               numoutlets=1, id=p.get_id("lores~"))
+    link(p, noise, lf, inlet=0, outlet=0)
+    link(p, d_cut, lf, inlet=1, outlet=0)
+    link(p, d_res, lf, inlet=2, outlet=0)
+
+    osc1 = p.add("cycle~ 110", patching_rect=[280, 250, 70, 20], numinlets=1,
+                 numoutlets=1, id=p.get_id("cycle~"))
+    osc2 = p.add("cycle~ 220", patching_rect=[370, 250, 70, 20], numinlets=1,
+                 numoutlets=1, id=p.get_id("cycle~"))
+    padmix = p.add("+~", patching_rect=[460, 250, 50, 20], numinlets=2,
+                   numoutlets=1, id=p.get_id("+~"))
+    link(p, osc1, padmix, inlet=0, outlet=0)
+    link(p, osc2, padmix, inlet=1, outlet=0)
+    link(p, d_pad, padmix, inlet=1, outlet=0)
+
+    del1 = p.add("delay~ 300", patching_rect=[540, 250, 70, 20], numinlets=2,
+                 numoutlets=1, id=p.get_id("delay~"))
+    fb1 = p.add("*~ 0.4", patching_rect=[630, 250, 60, 20], numinlets=2,
+                numoutlets=1, id=p.get_id("*~"))
+    link(p, padmix, del1, inlet=0, outlet=0)
+    link(p, d_space, fb1, inlet=0, outlet=0)
+    link(p, del1, fb1, inlet=1, outlet=0)
+    link(p, fb1, del1, inlet=1, outlet=0)
+
+    mix = p.add("*~ 0.6", patching_rect=[710, 250, 60, 20], numinlets=2,
+                numoutlets=1, id=p.get_id("*~"))
+    link(p, lf, mix, inlet=0, outlet=0)
+    link(p, del1, mix, inlet=1, outlet=0)
+
+    gain = p.add("*~ 0.7", patching_rect=[790, 250, 60, 20], numinlets=2,
+                 numoutlets=1, id=p.get_id("*~"))
+    link(p, mix, gain, inlet=0, outlet=0)
+    link(p, d_lvl, gain, inlet=1, outlet=0)
+
+    po = p.add("plugout~", patching_rect=[870, 250, 60, 20], numinlets=2,
+               numoutlets=0, id=p.get_id("plugout~"))
+    link(p, gain, po, inlet=0, outlet=0)
+    link(p, gain, po, inlet=1, outlet=0)
+
+    path = os.path.join(DEV, "OpenNature.amxd")
+    finish(p, path, "audio_effect", 960)
+    return verify(path, "audio_effect")
+
+
 if __name__ == "__main__":
-    for fn in (build_drummer, build_synth, build_chord, build_openvisual):
+    for fn in (build_drummer, build_synth, build_chord, build_openvisual,
+               build_growl, build_color, build_nature):
         try:
             info = fn()
             print(json.dumps(info, ensure_ascii=False))
