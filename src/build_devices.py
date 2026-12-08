@@ -4,6 +4,7 @@
 Ejecutar con:  py -3.13 build_devices.py
 """
 import os
+import sys
 import json
 
 from py2max import Patcher, Box
@@ -365,8 +366,207 @@ def build_chord():
     return verify(path, "midi_effect")
 
 
+# ==========================================================================
+# 4) OpenVisual  --  utilidad de video para letras (Max for Live + OpenCV)
+# ==========================================================================
+# Nota: este dispositivo es un "audio_effect" que aloja la interfaz de
+# control y lanza el motor de sintesis de video de OpenCV
+# (src/openvisual_engine.py) a traves de un puente [python]. Los valores de
+# la interfaz se escriben en devices/openvisual_control.json y el motor los
+# lee para renderizar el visual en tiempo real.
+# ==========================================================================
+def build_openvisual():
+    p = Patcher()
+
+    MODOS = ["Letras (marcadas)", "Texto plano (auto)", "SVG (sin letra)"]
+
+    # ---- interfaz --------------------------------------------------------
+    title(p, "OpenVisual", w=260)
+
+    m_mode = menu(p, "Modo", MODOS, rect=[20, 50, 200, 18],
+                  pres=[10, 38, 200, 18], initial=0)
+    f_lyr = p.add("live.text", text="letras.txt",
+                  patching_rect=[240, 50, 300, 18], numinlets=1,
+                  numoutlets=1, parameter_enable=0,
+                  id=p.get_id("live.text"))
+    add_to_presentation(f_lyr, [230, 38, 300, 18])
+    f_svg = p.add("live.text", text="fondo.svg",
+                  patching_rect=[240, 78, 300, 18], numinlets=1,
+                  numoutlets=1, parameter_enable=0,
+                  id=p.get_id("live.text"))
+    add_to_presentation(f_svg, [230, 66, 300, 18])
+
+    # color RGB
+    d_r = dial(p, "Color R", 0, 255, 255, rect=[20, 110, 44, 47],
+               pres=[10, 98, 44, 47])
+    d_g = dial(p, "Color G", 0, 255, 255, rect=[80, 110, 44, 47],
+               pres=[70, 98, 44, 47])
+    d_b = dial(p, "Color B", 0, 255, 255, rect=[140, 110, 44, 47],
+               pres=[130, 98, 44, 47])
+    note(p, "R   G   B", rect=[20, 158, 40, 14], pres=[20, 146, 40, 14])
+    note(p, "G", rect=[80, 158, 20, 14], pres=[90, 146, 20, 14])
+    note(p, "B", rect=[140, 158, 20, 14], pres=[150, 146, 20, 14])
+
+    # efectos: toggle + cantidad (se construyen con ui() para llevar
+    # comment/crect, igual que dial() y runtoggle())
+    def efecto(p, nombre, longname, x, xdial, vmin, vmax, vinit):
+        t = ui(p, maxclass="live.toggle", longname=longname,
+               valueof={"parameter_type": 2, "parameter_enum": ["off", "on"],
+                        "parameter_mmax": 1.0, "parameter_initial": [0],
+                        "parameter_initial_enable": 1},
+               numoutlets=1, outlettype=[""],
+               rect=[x, 168, 16, 16],
+               pres=[x - 10, 156, 16, 16], comment=longname,
+               crect=[x - 10 + 2, 174, 50, 14], rounded=32.0,
+               annotation="Activa/desactiva %s." % nombre)
+        d = ui(p, maxclass="live.dial", longname=longname + " amt",
+               valueof={"parameter_type": 0,
+                        "parameter_mmin": float(vmin),
+                        "parameter_mmax": float(vmax),
+                        "parameter_initial": [float(vinit)],
+                        "parameter_initial_enable": 1},
+               numoutlets=2, outlettype=["", "float"],
+               rect=[xdial, 166, 60, 20], pres=[xdial - 10, 154, 60, 20],
+               comment=longname + " cantidad",
+               crect=[xdial - 10, 174, 60, 14],
+               annotation="Cantidad de %s." % nombre)
+        return t, d
+
+    t_gr, d_gr = efecto(p, "grano", "Grano", 20, 50, 0, 100, 15)
+    t_cr, d_cr = efecto(p, "cromatica", "Aber. Cromatica", 130, 160, 0, 20, 3)
+    t_fs, d_fs = efecto(p, "fisheye", "Ojo de Pez", 240, 270, 0, 100, 60)
+    t_gs, d_gs = efecto(p, "gaussiano", "Desenfoque Gaussiano", 350, 380,
+                        0, 25, 4)
+
+    t_sync = ui(p, maxclass="live.toggle", longname="Sync Transporte",
+                valueof={"parameter_type": 2, "parameter_enum": ["off", "on"],
+                         "parameter_mmax": 1.0, "parameter_initial": [1],
+                         "parameter_initial_enable": 1},
+                numoutlets=1, outlettype=[""],
+                rect=[470, 168, 16, 16], pres=[460, 156, 16, 16],
+                comment="Sync Transporte",
+                crect=[472, 174, 80, 14], rounded=32.0,
+                annotation="Sincroniza con el transporte de Ableton.")
+
+    btn_iniciar = ui(p, maxclass="live.button", longname="Iniciar Motor",
+                     valueof={"parameter_type": 2, "parameter_enum": ["off"],
+                              "parameter_mmax": 1.0,
+                              "parameter_initial_enable": 1},
+                     numoutlets=1, outlettype=[""],
+                     rect=[520, 166, 90, 24], pres=[510, 154, 90, 24],
+                     comment="Iniciar Motor",
+                     crect=[510, 178, 90, 14],
+                     annotation="Lanza el motor OpenCV con los valores actuales.")
+    btn_detener = ui(p, maxclass="live.button", longname="Detener Motor",
+                     valueof={"parameter_type": 2, "parameter_enum": ["off"],
+                              "parameter_mmax": 1.0,
+                              "parameter_initial_enable": 1},
+                     numoutlets=1, outlettype=[""],
+                     rect=[620, 166, 90, 24], pres=[610, 154, 90, 24],
+                     comment="Detener Motor",
+                     crect=[610, 178, 90, 14],
+                     annotation="Detiene el motor OpenCV.")
+
+    note(p, "Archivo de letras:", rect=[20, 40, 110, 14], pres=[20, 28, 110, 14])
+    note(p, "Archivo SVG:", rect=[20, 68, 80, 14], pres=[20, 56, 80, 14])
+
+    # ---- puente con el motor OpenCV -------------------------------------
+    # live.object lee current_song_time del set y lo envia al puente python.
+    tr_time = p.add("live.object live_set current_song_time",
+                    patching_rect=[700, 50, 40, 20],
+                    numinlets=1, numoutlets=1,
+                    id=p.get_id("live.object"))
+
+    msg_get = p.add_message("get", patching_rect=[700, 24, 30, 14])
+    metro = p.add("metro 200", patching_rect=[700, 0, 50, 14])
+
+    # columna de prepends en area de logica (no se muestra en presentation)
+    pp_y = 320
+
+    def prepend(nombre, target):
+        nonlocal pp_y
+        pp = p.add_message("prepend %s" % nombre,
+                           patching_rect=[20, pp_y, 150, 14])
+        pp_y += 20
+        link(p, target, pp, inlet=0, outlet=0)
+        link(p, pp, puente, inlet=2, outlet=0)
+        return pp
+
+    # puente python: entrada 0 = tiempo, 1 = launch/stop, 2 = parametros
+    SRC = os.path.join(ROOT, "src")
+    CONTROL = os.path.join(DEV, "openvisual_control.json")
+    ENGINE = os.path.join(SRC, "openvisual_engine.py")
+    PYTHON = sys.executable
+
+    PUENTE_CODE = (
+        "import sys, os, subprocess\n"
+        "src = r\"%s\"\n"
+        "if src not in sys.path: sys.path.insert(0, src)\n"
+        "from openvisual_bridge import control_default, escribir_control, Bridge\n"
+        "_br = Bridge(r\"%s\", r\"%s\", r\"%s\")\n"
+        "state = control_default(); proc = None\n"
+        "def float(x):\n"
+        "    global state\n"
+        "    state[\"time\"] = float(x); escribir_control(state, r\"%s\")\n"
+        "def anything(name, *args):\n"
+        "    global state\n"
+        "    _br.apply(state, name, args); escribir_control(state, r\"%s\")\n"
+        "def bang():\n"
+        "    global proc, state\n"
+        "    state[\"running\"] = True; escribir_control(state, r\"%s\")\n"
+        "    proc = subprocess.Popen([r\"%s\", r\"%s\", \"--control\", r\"%s\"])\n"
+        "def stop():\n"
+        "    global proc, state\n"
+        "    state[\"running\"] = False; escribir_control(state, r\"%s\")\n"
+        "    if proc:\n"
+        "        try: proc.terminate()\n"
+        "        except Exception: pass\n"
+        "        proc = None\n"
+    ) % (SRC, CONTROL, ENGINE, PYTHON, CONTROL, CONTROL, CONTROL,
+         PYTHON, ENGINE, CONTROL, CONTROL)
+
+    puente = p.add("python", text=PUENTE_CODE,
+                   patching_rect=[740, 120, 230, 110],
+                   numinlets=3, numoutlets=2,
+                   id=p.get_id("python"))
+
+    prepend("set_mode", m_mode)
+    prepend("set_lyrics", f_lyr)
+    prepend("set_svg", f_svg)
+    prepend("set_r", d_r); prepend("set_g", d_g); prepend("set_b", d_b)
+    prepend("set_grain", t_gr); prepend("set_grain_amt", d_gr)
+    prepend("set_chromatic", t_cr); prepend("set_chromatic_amt", d_cr)
+    prepend("set_fisheye", t_fs); prepend("set_fisheye_amt", d_fs)
+    prepend("set_gaussian", t_gs); prepend("set_gaussian_amt", d_gs)
+
+    # entrada 0: tiempo del transporte (float)
+    link(p, tr_time, puente, inlet=0, outlet=0)
+    link(p, metro, msg_get, inlet=0, outlet=0)
+    link(p, msg_get, tr_time, inlet=0, outlet=0)
+
+    # botones -> mensajes launch / stop
+    msg_launch = p.add_message("launch", patching_rect=[520, 144, 50, 14])
+    msg_stop = p.add_message("stop", patching_rect=[620, 144, 40, 14])
+    link(p, btn_iniciar, msg_launch, inlet=0, outlet=0)
+    link(p, btn_detener, msg_stop, inlet=0, outlet=0)
+    link(p, msg_launch, puente, inlet=1, outlet=0)
+    link(p, msg_stop, puente, inlet=1, outlet=0)
+
+    # ventana de preview (Jitter) - el motor OpenCV dibuja en su propia
+    # ventana; este pwindow es solo referencia visual dentro del dispositivo.
+    pw = p.add("jit.pwindow", patching_rect=[760, 50, 200, 150],
+               numinlets=1, numoutlets=0,
+               id=p.get_id("jit.pwindow"))
+    note(p, "Preview (el motor renderiza en ventana OpenCV aparte)",
+         rect=[760, 204, 240, 24], pres=[760, 190, 240, 24])
+
+    path = os.path.join(DEV, "OpenVisual.amxd")
+    finish(p, path, "audio_effect", 1000)
+    return verify(path, "audio_effect")
+
+
 if __name__ == "__main__":
-    for fn in (build_drummer, build_synth, build_chord):
+    for fn in (build_drummer, build_synth, build_chord, build_openvisual):
         try:
             info = fn()
             print(json.dumps(info, ensure_ascii=False))

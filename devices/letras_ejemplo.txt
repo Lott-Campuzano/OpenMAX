@@ -1,0 +1,3 @@
+[00:00.00] Estrofa uno
+[00:03.00] Estrofa dos
+[00:06.00] Estrofa tres
