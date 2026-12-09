@@ -1,6 +1,6 @@
 # OpenMAX
 
-Siete dispositivos **Max for Live** de código abierto, generados por código
+Ocho dispositivos **Max for Live** de código abierto, generados por código
 (Python + [py2max](https://github.com/shakfu/py2max)) y listos para usar en
 Ableton Live.
 
@@ -13,13 +13,14 @@ Ableton Live.
 | **OpenGrowl** | Efecto de audio | Convierte cualquier sample o sonido en growls de Dubstep, Drum & Bass o Hybrid Trap (estilo Bassify) con drive, filtro, wobble y bitcrush |
 | **OpenColor** | Efecto de audio | Convierte cualquier sample o sonido en texturas de Color Bass y Chiptune con bitcrush, arpegiador, filtro y osciladores |
 | **OpenNature** | Efecto de audio | Crea sonidos naturales inspirados en el álbum *Nurture* de Porter Robinson: agua, pasto/viento y ambiente con ruido, pads y delay espacial |
+| **OpenGenius** | Efecto de audio | Asistente de sonidos estilo iTunes Genius: describe el sonido que buscas y crea 3 pistas (kit de batería, sonido y loop) usando solo dispositivos nativos de Ableton Live |
 
 ## Instalación
 
 1. Copia los archivos `.amxd` de [`devices/`](devices/) a tu biblioteca de usuario:
    - **OpenDrummer.amxd** y **OpenChord.amxd** → `Documentos\Ableton\User Library\Max MIDI Effects\`
    - **OpenSynth.amxd** → `Documentos\Ableton\User Library\Max Instruments\`
-   - **OpenVisual.amxd**, **OpenGrowl.amxd**, **OpenColor.amxd** y **OpenNature.amxd** → `Documentos\Ableton\User Library\Max Audio Effects\`
+   - **OpenVisual.amxd**, **OpenGrowl.amxd**, **OpenColor.amxd**, **OpenNature.amxd** y **OpenGenius.amxd** → `Documentos\Ableton\User Library\Max Audio Effects\`
 2. En Live, arrastra el dispositivo desde el navegador de la izquierda:
    - Efectos MIDI → cualquier pista MIDI (antes de un instrumento).
    - Instrumento → una pista MIDI.
@@ -94,6 +95,15 @@ La nota que entra sigue saliendo tal cual (thru); encima se añaden 3 notas supe
 - **Espacio** – retroalimentación del delay espacial.
 - **Nivel** – volumen de salida.
 
+### OpenGenius (efecto de audio)
+- **Describe el sonido que buscas** – escribe en texto libre qué sonido necesitas (ej. "bajo profundo y oscuro", "pad etéreo con mucho reverb", "bombo técnico contundente").
+- **Tipo** – elige entre "Todo", "Sonido", "Loop" o "Batería" para filtrar qué pistas crear.
+- **Crear 3 pistas** – genera automáticamente 3 pistas MIDI usando exclusivamente dispositivos nativos de Ableton Live:
+  - **Pista 1: Drum Kit** – con Drum Rack cargado.
+  - **Pista 2: Sonido** – con Operator cargado.
+  - **Pista 3: Loop** – con un clip de audio de 4 compases.
+- Todo usa solo la licencia de Ableton: no descarga, no mueve ni instala nada externo.
+
 ## Construir desde el código
 
 ```powershell
@@ -101,7 +111,7 @@ py -3.13 -m pip install py2max
 py -3.13 src/build_devices.py
 ```
 
-El script genera los 14 archivos (`7 *.amxd` + `7 *.maxpat`) en `devices/`.
+El script genera los 16 archivos (`8 *.amxd` + `8 *.maxpat`) en `devices/`.
 Todo el patch vive en Python: cambiar un patrón, añadir un control o tocar el cableado es editar `src/build_devices.py` y volver a ejecutarlo.
 
 OpenVisual además usa dos módulos de Python fuera de Max:
@@ -119,9 +129,11 @@ OpenMAX/
 │   ├── OpenVisual.amxd  / .maxpat   (efecto de audio + openvisual_control.json)
 │   ├── OpenGrowl.amxd   / .maxpat
 │   ├── OpenColor.amxd   / .maxpat
-│   └── OpenNature.amxd  / .maxpat
+│   ├── OpenNature.amxd  / .maxpat
+│   ├── OpenGrain.amxd   / .maxpat   (instrumento de granulación)
+│   └── OpenGenius.amxd  / .maxpat   (asistente de sonidos estilo Genius)
 ├── src/
-│   ├── build_devices.py           # generador de los 7 dispositivos
+│   ├── build_devices.py           # generador de los 8 dispositivos
 │   ├── openvisual_engine.py       # motor de video OpenCV
 │   └── openvisual_bridge.py       # puente Max <-> motor OpenCV
 ├── README.md
@@ -139,6 +151,7 @@ OpenMAX/
 - **OpenGrowl** – `plugin~` (entrada de audio) → `*~` (drive) → `tanh~` (distorsión suave) → `lores~` (filtro modulado por LFO con wobble) → `downsample~` (bitcrush) → `*~` (ganancia) → `plugout~`.
 - **OpenColor** – `plugin~` → `selector~` (oscilador: pulse/square/saw/noise) → `downsample~` (bitcrush) → `lores~` (filtro) → `phasor~` (arpegiador) → `*~` (mix seco/wet) → `*~` (ganancia) → `plugout~`.
 - **OpenNature** – `plugin~` → `noise~` → `lores~` (flujo de agua/pasto) y `cycle~` ×2 → `+~` (pad armónico) → `delay~` con retroalimentación (espacio) → `*~` (mezcla) → `*~` (ganancia) → `plugout~`.
+- **OpenGenius** – campo de texto + selector de tipo → `[js]` con `LiveAPI` que crea 3 pistas MIDI (`Drum Rack`, `Operator`, clip de audio) y las nombra según la descripción del usuario. Usa exclusivamente dispositivos nativos de Ableton Live; no descarga ni mueve archivos externos.
 
 La sintaxis de cableado MIDI (`makenote → pack → midiformat → midiout`) sigue el patrón de los dispositivos oficiales de Ableton (Max MIDI Sender/Receiver, Analogue Drums) y de los patches BEAP.
 

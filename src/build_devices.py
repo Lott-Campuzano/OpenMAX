@@ -804,9 +804,530 @@ def build_nature():
     return verify(path, "audio_effect")
 
 
+# ==========================================================================
+# 8) OpenGrain  --  instrumento, sampler granular con cadena de efectos
+# ==========================================================================
+# Motor: buffer~ + 4 voces play~ con ventana line~ (granos solapados).
+# Cada voz toca un segmento "start <pos> <fin> <ms>" y se apaga con la
+# envolvente, asi que el grano no se corta al disparar la siguiente voz.
+# Cadena: lores~ (cutoff tipo sampler) -> chorus -> excitador -> bitcrush ->
+# saturacion -> fuzz -> delay -> reverb -> tremolo -> sidechain.
+# Cada efecto tiene interruptor y cantidad; la senal seca se conserva y se
+# mezcla con la procesada (crossfade), asi que activar un efecto no corta el
+# grano. El "sidechain" es un ducker ritmico (no necesita entrada externa).
+# ==========================================================================
+def build_grain():
+    p = Patcher()
+
+    FX = ["Reverb", "Exciter", "Bitcrush", "Delay", "Saturation",
+          "Fuzz", "Chorus", "Tremolo", "Sidechain"]
+    FX_INIT = {"Reverb": 30, "Exciter": 25, "Bitcrush": 0, "Delay": 30,
+               "Saturation": 20, "Fuzz": 0, "Chorus": 35, "Tremolo": 0,
+               "Sidechain": 0}
+    VOICES = 4
+
+    # ---- interfaz --------------------------------------------------------
+    title(p, "OpenGrain", w=240)
+    note(p, "SAMPLE", rect=[10, 30, 100, 14], pres=[10, 30, 100, 14])
+
+    drop = p.add("live.drop", patching_rect=[10, 48, 260, 56],
+                 numinlets=1, numoutlets=2, id=p.get_id("live.drop"))
+    add_to_presentation(drop, [10, 48, 260, 56])
+    note(p, "Arrastra un WAV / AIFF / MP3", rect=[10, 108, 260, 14],
+         pres=[10, 108, 260, 14])
+
+    d_pos = dial(p, "Position", 0, 100, 40, rect=[10, 130, 44, 47],
+                 pres=[10, 130, 44, 47],
+                 annotation="Punto de lectura del sample (0-100%).")
+    d_spray = dial(p, "Spray", 0, 100, 20, rect=[70, 130, 44, 47],
+                   pres=[70, 130, 44, 47],
+                   annotation="Dispersion aleatoria alrededor de Position.")
+    d_grain = dial(p, "Grain", 20, 500, 120, rect=[130, 130, 44, 47],
+                   pres=[130, 130, 44, 47],
+                   annotation="Duracion del grano en milisegundos.")
+    d_pitch = dial(p, "Pitch", 0.25, 4, 1, rect=[190, 130, 44, 47],
+                   pres=[190, 130, 44, 47],
+                   annotation="Velocidad de lectura del grano (0.25-4x).")
+    d_dens = dial(p, "Density", 1, 60, 20, rect=[250, 130, 44, 47],
+                  pres=[250, 130, 44, 47],
+                  annotation="Granos por segundo.")
+    d_lvl = dial(p, "Level", 0, 1, 0.8, rect=[310, 130, 44, 47],
+                 pres=[310, 130, 44, 47],
+                 annotation="Volumen de salida.")
+    t_play = ui(p, maxclass="live.toggle", longname="Play",
+                valueof={"parameter_type": 2, "parameter_enum": ["off", "on"],
+                         "parameter_mmax": 1.0, "parameter_initial": [1],
+                         "parameter_initial_enable": 1},
+                numoutlets=1, outlettype=[""],
+                rect=[370, 134, 16, 16], pres=[370, 132, 16, 16],
+                comment="Play", crect=[370, 152, 50, 14], rounded=32.0,
+                annotation="Arranca o detiene el motor de granos.")
+
+    note(p, "FILTRO (SAMPLER)", rect=[10, 196, 200, 14],
+         pres=[10, 196, 200, 14])
+    d_cut = dial(p, "Cutoff", 20, 18000, 8000, rect=[10, 214, 44, 47],
+                 pres=[10, 214, 44, 47],
+                 annotation="Corte del filtro pasa-bajos, como un sampler.")
+    d_res = dial(p, "Resonance", 0, 1, 0.2, rect=[70, 214, 44, 47],
+                 pres=[70, 214, 44, 47],
+                 annotation="Resonancia del filtro.")
+
+    note(p, "EFECTOS", rect=[10, 280, 200, 14], pres=[10, 280, 200, 14])
+    fx_t = {}
+    fx_a = {}
+    for i, name in enumerate(FX):
+        x = 10 + i * 116
+        fx_t[name] = ui(
+            p, maxclass="live.toggle", longname=name,
+            valueof={"parameter_type": 2, "parameter_enum": ["off", "on"],
+                     "parameter_mmax": 1.0, "parameter_initial": [0],
+                     "parameter_initial_enable": 1},
+            numoutlets=1, outlettype=[""],
+            rect=[x, 302, 16, 16], pres=[x, 302, 16, 16],
+            rounded=32.0,
+            annotation="Activa o desactiva %s." % name)
+        fx_a[name] = ui(
+            p, maxclass="live.dial", longname=name + " amt",
+            valueof={"parameter_type": 0, "parameter_mmin": 0.0,
+                     "parameter_mmax": 100.0,
+                     "parameter_initial": [float(FX_INIT[name])],
+                     "parameter_initial_enable": 1},
+            numoutlets=2, outlettype=["", "float"],
+            rect=[x + 22, 296, 44, 47], pres=[x + 22, 296, 44, 47],
+            annotation="Cantidad de %s." % name)
+        note(p, name, rect=[x, 348, 110, 14], pres=[x, 348, 110, 14])
+
+    d_rvsz = dial(p, "Reverb Size", 300, 8000, 2500,
+                  rect=[10, 374, 44, 47], pres=[10, 374, 44, 47],
+                  annotation="Tiempo de reverberacion en milisegundos.")
+    d_dtime = dial(p, "Delay Time", 40, 800, 320,
+                   rect=[76, 374, 44, 47], pres=[76, 374, 44, 47],
+                   annotation="Tiempo del delay en milisegundos.")
+    d_dfb = dial(p, "Delay FB", 0, 90, 35,
+                 rect=[142, 374, 44, 47], pres=[142, 374, 44, 47],
+                 annotation="Retroalimentacion del delay.")
+    d_crate = dial(p, "Chorus Rate", 0.1, 5, 0.6,
+                   rect=[208, 374, 44, 47], pres=[208, 374, 44, 47],
+                   annotation="Velocidad del LFO del chorus.")
+    d_trate = dial(p, "Tremolo Rate", 0.1, 12, 4,
+                   rect=[274, 374, 44, 47], pres=[274, 374, 44, 47],
+                   annotation="Velocidad del tremolo.")
+    d_srate = dial(p, "Sidechain Rate", 0.25, 8, 2,
+                   rect=[340, 374, 44, 47], pres=[340, 374, 44, 47],
+                   annotation="Velocidad del ducker ritmico.")
+    note(p, "Sidechain = ducker ritmico;\nno usa entrada externa.",
+         rect=[410, 374, 300, 30], pres=[410, 374, 300, 30])
+
+    # ---- layout del patch (no presentacion) ------------------------------
+    px = [20, 20]
+
+    def box(text, **kw):
+        b = p.add(text, patching_rect=[px[0], px[1], 130, 20], **kw)
+        px[0] += 150
+        if px[0] > 900:
+            px[0] = 20
+            px[1] += 40
+        return b
+
+    # ---- carga del sample ------------------------------------------------
+    buf = box("buffer~ opengrain 5000")
+    rep = box("prepend replace")
+    info = box("info~ opengrain", numinlets=1, numoutlets=10)
+    imetro = box("metro 1000")
+    ilm = box("loadmess 1")
+    link(p, drop, rep, inlet=0, outlet=0)
+    link(p, rep, buf, inlet=0, outlet=0)
+    link(p, ilm, imetro, inlet=0, outlet=0)
+    link(p, imetro, info, inlet=0, outlet=0)
+
+    # ---- reloj de granos y seleccion de voz -----------------------------
+    dens = box("expr 1000/$f1")
+    metro = box("metro 50")
+    plm = box("loadmess 1")
+    tbb = box("t b b")
+    rnd = box("random 1001")
+    cnt = box("counter 0 3")
+    vsel = box("sel 0 1 2 3")
+    link(p, d_dens, dens, inlet=0, outlet=0)
+    link(p, dens, metro, inlet=1, outlet=0)
+    link(p, t_play, metro, inlet=0, outlet=0)
+    link(p, plm, metro, inlet=0, outlet=0)
+    link(p, metro, tbb, inlet=0, outlet=0)
+    link(p, tbb, rnd, inlet=0, outlet=1)      # primero el azar...
+    link(p, tbb, cnt, inlet=0, outlet=0)      # ...luego el disparo de voz
+    link(p, cnt, vsel, inlet=0, outlet=0)
+
+    # ---- posicion, fin y duracion del grano ------------------------------
+    posexpr = box("expr max(0,min($f2-$f5*$f6,"
+                  "($f1/100*$f2)+(($f3/500-1)*($f4/100)*$f2*0.5)))")
+    endexpr = box("expr $f1+$f2*$f3")
+    link(p, d_pos, posexpr, inlet=0, outlet=0)
+    link(p, info, posexpr, inlet=1, outlet=6)   # duracion total del buffer
+    link(p, rnd, posexpr, inlet=2, outlet=0)
+    link(p, d_spray, posexpr, inlet=3, outlet=0)
+    link(p, d_grain, posexpr, inlet=4, outlet=0)
+    link(p, d_pitch, posexpr, inlet=5, outlet=0)
+    link(p, posexpr, endexpr, inlet=0, outlet=0)
+    link(p, d_grain, endexpr, inlet=1, outlet=0)
+    link(p, d_pitch, endexpr, inlet=2, outlet=0)
+
+    # ---- 4 voces: play~ + ventana line~ ---------------------------------
+    mixbus = None
+    for i in range(VOICES):
+        pl = box("play~ opengrain")
+        env = box("line~")
+        envpk = box("pack 1 5 0. 0.")
+        strpk = box("pack 0. 0. 5.")
+        fpos = box("f 0.")
+        trig = box("t b b")
+        smsg = box("prepend start")
+        link(p, d_grain, envpk, inlet=3, outlet=0)
+        link(p, posexpr, fpos, inlet=1, outlet=0)   # guarda sin disparar
+        link(p, fpos, strpk, inlet=0, outlet=0)
+        link(p, endexpr, strpk, inlet=1, outlet=0)
+        link(p, d_grain, strpk, inlet=2, outlet=0)
+        link(p, vsel, trig, inlet=0, outlet=i)
+        link(p, trig, envpk, inlet=0, outlet=1)     # derecha: envolvente
+        link(p, trig, fpos, inlet=0, outlet=0)      # izquierda: posicion
+        link(p, envpk, env, inlet=0, outlet=0)
+        link(p, strpk, smsg, inlet=0, outlet=0)
+        link(p, smsg, pl, inlet=0, outlet=0)
+        vca = box("*~")
+        link(p, pl, vca, inlet=0, outlet=0)
+        link(p, env, vca, inlet=1, outlet=0)
+        if mixbus is None:
+            mixbus = vca
+        else:
+            ns = box("+~")
+            link(p, mixbus, ns, inlet=0, outlet=0)
+            link(p, vca, ns, inlet=1, outlet=0)
+            mixbus = ns
+
+    lev = box("*~")
+    link(p, mixbus, lev, inlet=0, outlet=0)
+    link(p, d_lvl, lev, inlet=1, outlet=0)
+
+    # ---- filtro tipo sampler --------------------------------------------
+    lo = box("lores~ 8000 0.2")
+    link(p, lev, lo, inlet=0, outlet=0)
+    link(p, d_cut, lo, inlet=1, outlet=0)
+    link(p, d_res, lo, inlet=2, outlet=0)
+    sig = lo
+
+    # ---- helpers de efectos ---------------------------------------------
+    def amt01(d):
+        n = box("* 0.01")
+        link(p, d, n, inlet=0, outlet=0)
+        return n
+
+    def stage(inp, wet, toggle, amt):
+        inv = box("!- 1")
+        dryg = box("*~")
+        wetg = box("*~")
+        mix = box("+~")
+        idx = box("+ 1")
+        ti = box("t i")
+        sel = box("selector~ 2")
+        link(p, amt, inv, inlet=0, outlet=0)
+        link(p, inp, dryg, inlet=0, outlet=0)
+        link(p, inv, dryg, inlet=1, outlet=0)
+        link(p, wet, wetg, inlet=0, outlet=0)
+        link(p, amt, wetg, inlet=1, outlet=0)
+        link(p, dryg, mix, inlet=0, outlet=0)
+        link(p, wetg, mix, inlet=1, outlet=0)
+        link(p, toggle, idx, inlet=0, outlet=0)
+        link(p, idx, ti, inlet=0, outlet=0)
+        link(p, ti, sel, inlet=0, outlet=0)
+        link(p, inp, sel, inlet=1, outlet=0)
+        link(p, mix, sel, inlet=2, outlet=0)
+        return sel
+
+    # 1) Chorus: tapin~/tapout~ con LFO
+    a_ch = amt01(fx_a["Chorus"])
+    ch_ti = box("tapin~ 80")
+    ch_to = box("tapout~ 20")
+    ch_lfo = box("cycle~ 0.6")
+    ch_dep = box("*~ 6")
+    ch_off = box("+~ 18")
+    link(p, sig, ch_ti, inlet=0, outlet=0)
+    link(p, ch_ti, ch_to, inlet=0, outlet=0)
+    link(p, d_crate, ch_lfo, inlet=0, outlet=0)
+    link(p, ch_lfo, ch_dep, inlet=0, outlet=0)
+    link(p, ch_dep, ch_off, inlet=0, outlet=0)
+    link(p, ch_off, ch_to, inlet=0, outlet=0)   # tiempo de retardo (ms)
+    sig = stage(sig, ch_to, fx_t["Chorus"], a_ch)
+
+    # 2) Excitador: paso-alto + overdrive
+    a_ex = amt01(fx_a["Exciter"])
+    ex_hp = box("hip~ 3000")
+    ex_od = box("overdrive~ 1")
+    ex_dr = box("expr 1+$f1*0.09")
+    link(p, sig, ex_hp, inlet=0, outlet=0)
+    link(p, ex_hp, ex_od, inlet=0, outlet=0)
+    link(p, fx_a["Exciter"], ex_dr, inlet=0, outlet=0)
+    link(p, ex_dr, ex_od, inlet=1, outlet=0)
+    sig = stage(sig, ex_od, fx_t["Exciter"], a_ex)
+
+    # 3) Bitcrush: degrade~ (ratio + bits)
+    a_bc = amt01(fx_a["Bitcrush"])
+    bc_ratio = box("expr 1-$f1*0.0095")
+    bc_bits = box("expr 16-$f1*0.14")
+    bc = box("degrade~ 1 24")
+    bc_g = box("*~ 0.7")
+    link(p, fx_a["Bitcrush"], bc_ratio, inlet=0, outlet=0)
+    link(p, fx_a["Bitcrush"], bc_bits, inlet=0, outlet=0)
+    link(p, sig, bc, inlet=0, outlet=0)
+    link(p, bc_ratio, bc, inlet=1, outlet=0)
+    link(p, bc_bits, bc, inlet=2, outlet=0)
+    link(p, bc, bc_g, inlet=0, outlet=0)
+    sig = stage(sig, bc_g, fx_t["Bitcrush"], a_bc)
+
+    # 4) Saturacion: overdrive~
+    a_sat = amt01(fx_a["Saturation"])
+    sat = box("overdrive~ 1")
+    sat_dr = box("expr 1+$f1*0.09")
+    link(p, sig, sat, inlet=0, outlet=0)
+    link(p, fx_a["Saturation"], sat_dr, inlet=0, outlet=0)
+    link(p, sat_dr, sat, inlet=1, outlet=0)
+    sig = stage(sig, sat, fx_t["Saturation"], a_sat)
+
+    # 5) Fuzz: ganancia + clip duro
+    a_fz = amt01(fx_a["Fuzz"])
+    fz_g = box("*~ 1")
+    fz_dr = box("expr 1+$f1*0.09")
+    fz_clip = box("clip~ -0.6 0.6")
+    fz_post = box("*~ 0.8")
+    link(p, sig, fz_g, inlet=0, outlet=0)
+    link(p, fx_a["Fuzz"], fz_dr, inlet=0, outlet=0)
+    link(p, fz_dr, fz_g, inlet=1, outlet=0)
+    link(p, fz_g, fz_clip, inlet=0, outlet=0)
+    link(p, fz_clip, fz_post, inlet=0, outlet=0)
+    sig = stage(sig, fz_post, fx_t["Fuzz"], a_fz)
+
+    # 6) Delay con retroalimentacion
+    a_dl = amt01(fx_a["Delay"])
+    dl_sum = box("+~")
+    dl_ti = box("tapin~ 1200")
+    dl_to = box("tapout~ 320")
+    dl_fb = box("*~")
+    dl_fbg = box("* 0.01")
+    link(p, sig, dl_sum, inlet=0, outlet=0)
+    link(p, dl_fb, dl_sum, inlet=1, outlet=0)
+    link(p, dl_sum, dl_ti, inlet=0, outlet=0)
+    link(p, dl_ti, dl_to, inlet=0, outlet=0)
+    link(p, d_dtime, dl_to, inlet=0, outlet=0)   # tiempo de retardo (ms)
+    link(p, dl_to, dl_fb, inlet=0, outlet=0)
+    link(p, d_dfb, dl_fbg, inlet=0, outlet=0)
+    link(p, dl_fbg, dl_fb, inlet=1, outlet=0)
+    sig = stage(sig, dl_to, fx_t["Delay"], a_dl)
+
+    # 7) Reverb: cverb~ (tiempo ajustable)
+    a_rv = amt01(fx_a["Reverb"])
+    rv = box("cverb~ 2500")
+    link(p, sig, rv, inlet=0, outlet=0)
+    link(p, d_rvsz, rv, inlet=1, outlet=0)
+    sig = stage(sig, rv, fx_t["Reverb"], a_rv)
+
+    # 8) Tremolo: LFO unipolar
+    a_tr = amt01(fx_a["Tremolo"])
+    tr_lfo = box("cycle~ 4")
+    tr_uni = box("*~ 0.5")
+    tr_off = box("+~ 0.5")
+    tr_dep = box("*~")
+    tr_neg = box("*~ -1")
+    tr_one = box("+~ 1")
+    tr_g = box("*~")
+    link(p, d_trate, tr_lfo, inlet=0, outlet=0)
+    link(p, tr_lfo, tr_uni, inlet=0, outlet=0)
+    link(p, tr_uni, tr_off, inlet=0, outlet=0)
+    link(p, tr_off, tr_dep, inlet=0, outlet=0)
+    link(p, a_tr, tr_dep, inlet=1, outlet=0)
+    link(p, tr_dep, tr_neg, inlet=0, outlet=0)
+    link(p, tr_neg, tr_one, inlet=0, outlet=0)
+    link(p, sig, tr_g, inlet=0, outlet=0)
+    link(p, tr_one, tr_g, inlet=1, outlet=0)
+    sig = stage(sig, tr_g, fx_t["Tremolo"], a_tr)
+
+    # 9) Sidechain: ducker ritmico (envolvente rapida + recuperacion)
+    a_sc = amt01(fx_a["Sidechain"])
+    sc_rate = box("expr 1000/$f1")
+    sc_metro = box("metro 500")
+    sc_lm = box("loadmess 1")
+    sc_msg = p.add_message("0 5 1 260",
+                           patching_rect=[px[0], px[1], 110, 20])
+    px[0] += 150
+    sc_env = box("line~")
+    sc_inv = box("!- 1")
+    sc_amt = box("*")
+    sc_tog = box("*")
+    sc_one = box("!- 1")
+    sc_g = box("*~")
+    link(p, d_srate, sc_rate, inlet=0, outlet=0)
+    link(p, sc_rate, sc_metro, inlet=1, outlet=0)
+    link(p, sc_lm, sc_metro, inlet=0, outlet=0)
+    link(p, sc_metro, sc_msg, inlet=0, outlet=0)
+    link(p, sc_msg, sc_env, inlet=0, outlet=0)
+    link(p, sc_env, sc_inv, inlet=0, outlet=0)
+    link(p, sc_inv, sc_amt, inlet=0, outlet=0)
+    link(p, a_sc, sc_amt, inlet=1, outlet=0)
+    link(p, sc_amt, sc_tog, inlet=0, outlet=0)
+    link(p, fx_t["Sidechain"], sc_tog, inlet=1, outlet=0)
+    link(p, sc_tog, sc_one, inlet=0, outlet=0)
+    link(p, sig, sc_g, inlet=0, outlet=0)
+    link(p, sc_one, sc_g, inlet=1, outlet=0)
+    sig = sc_g
+
+    # ---- salida ----------------------------------------------------------
+    master = box("*~ 0.6")
+    po = p.add("plugout~", patching_rect=[940, px[1], 60, 20], numinlets=2,
+               numoutlets=0, id=p.get_id("plugout~"))
+    link(p, sig, master, inlet=0, outlet=0)
+    link(p, master, po, inlet=0, outlet=0)
+    link(p, master, po, inlet=1, outlet=0)
+
+    path = os.path.join(DEV, "OpenGrain.amxd")
+    finish(p, path, "instrument", 1080)
+    return verify(path, "instrument")
+
+
+# ==========================================================================
+# 10) OpenGenius  --  asistente de sonidos de Ableton (estilo iTunes Genius)
+# ==========================================================================
+# Usa exclusivamente dispositivos, presets, samples y efectos nativos de
+# Ableton Live (licencia propia). No descarga, no mueve ni instala nada.
+# Crea 3 pistas (kit de batería, sonido, loop) usando LiveAPI a traves de
+# [js], segun la descripcion del usuario y el tipo seleccionado.
+# ==========================================================================
+def build_genius():
+    p = Patcher()
+
+    TIPOS = ["Todo", "Sonido", "Loop", "Batería"]
+
+    # ---- interfaz --------------------------------------------------------
+    title(p, "OpenGenius", w=320)
+
+    note(p, "Describe el sonido que buscas:", rect=[20, 40, 260, 14],
+         pres=[20, 28, 260, 14])
+    f_desc = Box(
+        maxclass="live.text", text="",
+        numinlets=1, numoutlets=1, parameter_enable=0,
+        id=p.get_id("live.text.desc"),
+        patching_rect=[20, 54, 460, 44],
+    )
+    p.add_box(f_desc)
+    add_to_presentation(f_desc, [20, 42, 460, 44])
+
+    note(p, "Tipo:", rect=[20, 108, 40, 14], pres=[20, 96, 40, 14])
+    m_tipo = menu(p, "Tipo", TIPOS, rect=[70, 102, 150, 18],
+                  pres=[60, 90, 150, 18], initial=0)
+
+    btn = ui(p, maxclass="live.button", longname="Crear 3 pistas",
+             valueof={"parameter_type": 2, "parameter_enum": ["off"],
+                      "parameter_mmax": 1.0,
+                      "parameter_initial_enable": 1},
+             numoutlets=1, outlettype=[""],
+             rect=[240, 100, 130, 26], pres=[230, 88, 130, 26],
+             comment="Crear", crect=[230, 114, 130, 14],
+             annotation="Crea 3 pistas usando solo dispositivos de Ableton")
+
+    note(p, "Resultado:", rect=[20, 142, 80, 14], pres=[20, 130, 80, 14])
+    f_out = Box(
+        maxclass="live.text", text="Esperando instruccion...",
+        numinlets=1, numoutlets=1, parameter_enable=0,
+        id=p.get_id("live.text.out"),
+        patching_rect=[20, 156, 460, 44],
+    )
+    p.add_box(f_out)
+    add_to_presentation(f_out, [20, 144, 460, 44])
+
+    # ---- puente JS con LiveAPI -------------------------------------------
+    JS_CODE = (
+        "var desc = \"\";\n"
+        "var tipo = \"Todo\";\n"
+        "\n"
+        "function msg_string(s) {\n"
+        "    desc = String(s);\n"
+        "}\n"
+        "\n"
+        "function anything(name, args) {\n"
+        "    if (name === \"set_tipo\") {\n"
+        "        tipo = String(args[0]);\n"
+        "    } else if (name === \"create\") {\n"
+        "        createTracks();\n"
+        "    }\n"
+        "}\n"
+        "\n"
+        "function createTracks() {\n"
+        "    var api = new LiveAPI(this.patcher, notify);\n"
+        "    api.path = \"live_set\";\n"
+        "    var indices = [];\n"
+        "    for (var i = 0; i < 3; i++) {\n"
+        "        var idx = api.call(\"count\", \"tracks\");\n"
+        "        api.call(\"create_midi_track\", idx);\n"
+        "        indices.push(idx);\n"
+        "    }\n"
+        "    if (tipo === \"Bateria\" || tipo === \"Todo\") {\n"
+        "        addDevice(indices[0], \"Drum Rack\");\n"
+        "        setTrackName(indices[0], \"Drum Kit: \" + desc);\n"
+        "    }\n"
+        "    if (tipo === \"Sonido\" || tipo === \"Todo\") {\n"
+        "        addDevice(indices[1], \"Operator\");\n"
+        "        setTrackName(indices[1], \"Sonido: \" + desc);\n"
+        "    }\n"
+        "    if (tipo === \"Loop\" || tipo === \"Todo\") {\n"
+        "        api.path = \"live_set tracks \" + indices[2];\n"
+        "        api.call(\"create_audio_clip\", 0, 4);\n"
+        "        setTrackName(indices[2], \"Loop: \" + desc);\n"
+        "    }\n"
+        "    outlet(0, \"Creado: \" + tipo + \" | \" + desc);\n"
+        "    api.close();\n"
+        "}\n"
+        "\n"
+        "function addDevice(trackIdx, deviceName) {\n"
+        "    var api = new LiveAPI(this.patcher, notify);\n"
+        "    api.path = \"live_set tracks \" + trackIdx + \" devices\";\n"
+        "    api.call(\"add_device\", deviceName);\n"
+        "    api.close();\n"
+        "}\n"
+        "\n"
+        "function setTrackName(trackIdx, name) {\n"
+        "    var api = new LiveAPI(this.patcher, notify);\n"
+        "    api.path = \"live_set tracks \" + trackIdx;\n"
+        "    api.set(\"name\", name);\n"
+        "    api.close();\n"
+        "}\n"
+        "\n"
+        "function notify() {}\n"
+    )
+
+    puente = p.add("js", text=JS_CODE,
+                   patching_rect=[510, 40, 220, 220],
+                   numinlets=2, numoutlets=1,
+                   id=p.get_id("js"))
+
+    # descripcion -> inlet 0 del js
+    link(p, f_desc, puente, inlet=0, outlet=0)
+    # tipo -> prepend set_tipo -> inlet 1 del js
+    pp_tipo = p.add_message("prepend set_tipo",
+                            patching_rect=[230, 130, 120, 14])
+    link(p, m_tipo, pp_tipo, inlet=0, outlet=0)
+    link(p, pp_tipo, puente, inlet=1, outlet=0)
+    # boton -> mensaje create -> inlet 1 del js
+    msg_create = p.add_message("create", patching_rect=[240, 130, 50, 14])
+    link(p, btn, msg_create, inlet=0, outlet=0)
+    link(p, msg_create, puente, inlet=1, outlet=0)
+    # salida del js -> campo de resultado
+    link(p, puente, f_out, inlet=0, outlet=0)
+
+    path = os.path.join(DEV, "OpenGenius.amxd")
+    finish(p, path, "audio_effect", 720)
+    return verify(path, "audio_effect")
+
+
 if __name__ == "__main__":
     for fn in (build_drummer, build_synth, build_chord, build_openvisual,
-               build_growl, build_color, build_nature):
+               build_growl, build_color, build_nature, build_grain,
+               build_genius):
         try:
             info = fn()
             print(json.dumps(info, ensure_ascii=False))
