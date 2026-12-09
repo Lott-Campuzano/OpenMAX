@@ -55,14 +55,14 @@
      "patching_rect": [
       10,
       10,
-      150,
+      180,
       22
      ],
      "presentation": 1,
      "presentation_rect": [
       10,
       6,
-      150,
+      180,
       22
      ],
      "text": "OpenSynth",
@@ -232,7 +232,7 @@
        "parameter_shortname": "Resonance",
        "parameter_type": 0,
        "parameter_mmin": 0.0,
-       "parameter_mmax": 1.0,
+       "parameter_mmax": 0.95,
        "parameter_initial": [
         0.15
        ],
@@ -378,10 +378,10 @@
      "numinlets": 1,
      "numoutlets": 1,
      "patching_rect": [
-      48.0,
-      188.0,
-      33.9,
-      22.0
+      48,
+      188,
+      34,
+      22
      ],
      "outlettype": [
       ""
@@ -396,10 +396,10 @@
      "numinlets": 2,
      "numoutlets": 1,
      "patching_rect": [
-      48.0,
-      234.0,
-      38.9,
-      22.0
+      48,
+      234,
+      39,
+      22
      ],
      "outlettype": [
       "signal"
@@ -414,10 +414,10 @@
      "numinlets": 2,
      "numoutlets": 1,
      "patching_rect": [
-      48.0,
-      264.0,
-      44.9,
-      22.0
+      48,
+      264,
+      45,
+      22
      ],
      "outlettype": [
       "signal"
@@ -450,10 +450,10 @@
      "numinlets": 3,
      "numoutlets": 1,
      "patching_rect": [
-      48.0,
-      408.0,
-      69.6,
-      22.0
+      48,
+      408,
+      70,
+      22
      ],
      "outlettype": [
       "signal"
@@ -486,10 +486,10 @@
      "numinlets": 3,
      "numoutlets": 1,
      "patching_rect": [
-      192.0,
-      234.0,
-      100.3,
-      22.0
+      192,
+      234,
+      100,
+      22
      ],
      "outlettype": [
       "signal"
@@ -504,10 +504,10 @@
      "numinlets": 6,
      "numoutlets": 1,
      "patching_rect": [
-      192.0,
-      280.0,
-      98.7,
-      22.0
+      192,
+      280,
+      99,
+      22
      ],
      "outlettype": [
       ""
@@ -524,13 +524,13 @@
      "patching_rect": [
       192.0,
       326.0,
-      62.6,
+      66.0,
       22.0
      ],
      "outlettype": [
       ""
      ],
-     "text": "pack 0 10"
+     "text": "pack 0. 10"
     }
    },
    {
@@ -561,10 +561,10 @@
      "patching_rect": [
       192.0,
       408.0,
-      40.6,
+      44.0,
       22.0
      ],
-     "text": "0 100",
+     "text": "0. 100",
      "outlettype": [
       ""
      ]
@@ -577,10 +577,10 @@
      "numinlets": 2,
      "numoutlets": 2,
      "patching_rect": [
-      336.0,
-      48.0,
-      36.3,
-      22.0
+      336,
+      48,
+      36,
+      22
      ],
      "outlettype": [
       "signal",
@@ -596,10 +596,10 @@
      "numinlets": 2,
      "numoutlets": 1,
      "patching_rect": [
-      336.0,
-      120.0,
-      42.3,
-      22.0
+      336,
+      120,
+      42,
+      22
      ],
      "outlettype": [
       "Signal"
@@ -642,6 +642,21 @@
       "signal"
      ],
      "text": "plugout~"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-27",
+     "maxclass": "comment",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      10,
+      560,
+      680,
+      18
+     ],
+     "text": "Nota de agente: corregido por Antigravity (Google DeepMind) con el modelo Gemini cargado en la sesion — compatibilidad Ableton Live 12 Standard."
     }
    }
   ],
@@ -950,8 +965,8 @@
   "autosave": 0,
   "project": {
    "version": 1,
-   "creationdate": 3879627391,
-   "modificationdate": 3879627391,
+   "creationdate": 3879687367,
+   "modificationdate": 3879687367,
    "viewrect": [
     0.0,
     0.0,

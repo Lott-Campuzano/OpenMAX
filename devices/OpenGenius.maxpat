@@ -38,7 +38,7 @@
   "boxanimatetime": 200,
   "enablehscroll": 1,
   "enablevscroll": 1,
-  "devicewidth": 720,
+  "devicewidth": 540,
   "description": "",
   "digest": "",
   "tags": "",
@@ -78,41 +78,48 @@
      "numoutlets": 0,
      "patching_rect": [
       20,
-      40,
-      260,
+      38,
+      380,
       14
      ],
      "presentation": 1,
      "presentation_rect": [
-      20,
+      14,
       28,
-      260,
+      380,
       14
      ],
-     "text": "Describe el sonido que buscas:"
+     "text": "Describe el sonido que buscas (compatible con Live 12 Standard):"
     }
    },
    {
     "box": {
      "id": "obj-3",
-     "maxclass": "live.text",
+     "maxclass": "textedit",
      "numinlets": 1,
-     "numoutlets": 1,
+     "numoutlets": 4,
      "patching_rect": [
       20,
-      54,
-      460,
-      44
+      56,
+      440,
+      26
      ],
      "presentation": 1,
      "presentation_rect": [
-      20,
-      42,
-      460,
-      44
+      14,
+      44,
+      440,
+      26
      ],
-     "text": "",
-     "parameter_enable": 0
+     "text": "bajo profundo y oscuro",
+     "outlettype": [
+      "",
+      "int",
+      "",
+      ""
+     ],
+     "lines": 1,
+     "keymode": 1
     }
    },
    {
@@ -123,15 +130,15 @@
      "numoutlets": 0,
      "patching_rect": [
       20,
-      108,
-      40,
+      96,
+      45,
       14
      ],
      "presentation": 1,
      "presentation_rect": [
-      20,
-      96,
-      40,
+      14,
+      82,
+      45,
       14
      ],
      "text": "Tipo:"
@@ -145,15 +152,15 @@
      "numoutlets": 3,
      "patching_rect": [
       70,
-      102,
-      150,
+      92,
+      140,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       60,
-      90,
-      150,
+      80,
+      140,
       18
      ],
      "outlettype": [
@@ -192,15 +199,15 @@
      "numoutlets": 0,
      "patching_rect": [
       70,
-      124,
-      150,
+      114,
+      140,
       14
      ],
      "presentation": 1,
      "presentation_rect": [
       60,
-      112,
-      150,
+      102,
+      140,
       14
      ],
      "text": "Tipo"
@@ -214,15 +221,15 @@
      "numoutlets": 1,
      "patching_rect": [
       240,
-      100,
-      130,
+      88,
+      26,
       26
      ],
      "presentation": 1,
      "presentation_rect": [
       230,
-      88,
-      130,
+      76,
+      26,
       26
      ],
      "outlettype": [
@@ -236,14 +243,15 @@
        "parameter_shortname": "Crear 3 pistas",
        "parameter_type": 2,
        "parameter_enum": [
-        "off"
+        "off",
+        "on"
        ],
        "parameter_mmax": 1.0,
-       "parameter_initial_enable": 1
+       "parameter_initial_enable": 0
       }
      },
      "varname": "Crear 3 pistas",
-     "annotation": "Crea 3 pistas usando solo dispositivos de Ableton"
+     "annotation": "Crea pistas MIDI con clips adaptados usando recursos compatibles con Live 12 Standard"
     }
    },
    {
@@ -254,18 +262,18 @@
      "numoutlets": 0,
      "patching_rect": [
       240,
-      130,
-      130,
+      118,
+      70,
       14
      ],
      "presentation": 1,
      "presentation_rect": [
-      230,
-      114,
-      130,
+      264,
+      82,
+      260,
       14
      ],
-     "text": "Crear"
+     "text": "Crear pistas (Drum Rack + Drift/Simpler + Loop)"
     }
    },
    {
@@ -276,41 +284,37 @@
      "numoutlets": 0,
      "patching_rect": [
       20,
-      142,
-      80,
-      14
+      138,
+      500,
+      22
      ],
      "presentation": 1,
      "presentation_rect": [
-      20,
-      130,
-      80,
-      14
+      14,
+      122,
+      500,
+      22
      ],
-     "text": "Resultado:"
+     "text": "Listo: escribe una idea y pulsa el boton Crear."
     }
    },
    {
     "box": {
      "id": "obj-10",
-     "maxclass": "live.text",
-     "numinlets": 1,
-     "numoutlets": 1,
+     "maxclass": "newobj",
+     "numinlets": 2,
+     "numoutlets": 2,
      "patching_rect": [
       20,
-      156,
-      460,
-      44
+      210,
+      60,
+      20
      ],
-     "presentation": 1,
-     "presentation_rect": [
-      20,
-      144,
-      460,
-      44
+     "outlettype": [
+      "signal",
+      "signal"
      ],
-     "text": "Esperando instruccion...",
-     "parameter_enable": 0
+     "text": "plugin~"
     }
    },
    {
@@ -318,32 +322,89 @@
      "id": "obj-11",
      "maxclass": "newobj",
      "numinlets": 2,
-     "numoutlets": 1,
+     "numoutlets": 2,
      "patching_rect": [
-      510,
-      40,
-      220,
-      220
+      100,
+      210,
+      60,
+      20
      ],
      "outlettype": [
-      ""
+      "signal",
+      "signal"
      ],
-     "text": "var desc = \"\";\nvar tipo = \"Todo\";\n\nfunction msg_string(s) {\n    desc = String(s);\n}\n\nfunction anything(name, args) {\n    if (name === \"set_tipo\") {\n        tipo = String(args[0]);\n    } else if (name === \"create\") {\n        createTracks();\n    }\n}\n\nfunction createTracks() {\n    var api = new LiveAPI(this.patcher, notify);\n    api.path = \"live_set\";\n    var indices = [];\n    for (var i = 0; i < 3; i++) {\n        var idx = api.call(\"count\", \"tracks\");\n        api.call(\"create_midi_track\", idx);\n        indices.push(idx);\n    }\n    if (tipo === \"Bateria\" || tipo === \"Todo\") {\n        addDevice(indices[0], \"Drum Rack\");\n        setTrackName(indices[0], \"Drum Kit: \" + desc);\n    }\n    if (tipo === \"Sonido\" || tipo === \"Todo\") {\n        addDevice(indices[1], \"Operator\");\n        setTrackName(indices[1], \"Sonido: \" + desc);\n    }\n    if (tipo === \"Loop\" || tipo === \"Todo\") {\n        api.path = \"live_set tracks \" + indices[2];\n        api.call(\"create_audio_clip\", 0, 4);\n        setTrackName(indices[2], \"Loop: \" + desc);\n    }\n    outlet(0, \"Creado: \" + tipo + \" | \" + desc);\n    api.close();\n}\n\nfunction addDevice(trackIdx, deviceName) {\n    var api = new LiveAPI(this.patcher, notify);\n    api.path = \"live_set tracks \" + trackIdx + \" devices\";\n    api.call(\"add_device\", deviceName);\n    api.close();\n}\n\nfunction setTrackName(trackIdx, name) {\n    var api = new LiveAPI(this.patcher, notify);\n    api.path = \"live_set tracks \" + trackIdx;\n    api.set(\"name\", name);\n    api.close();\n}\n\nfunction notify() {}\n"
+     "text": "plugout~"
     }
    },
    {
     "box": {
      "id": "obj-12",
+     "maxclass": "newobj",
+     "numinlets": 2,
+     "numoutlets": 2,
+     "patching_rect": [
+      20,
+      250,
+      80,
+      20
+     ],
+     "outlettype": [
+      "",
+      ""
+     ],
+     "text": "route text"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-13",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "patching_rect": [
+      130,
+      250,
+      115,
+      20
+     ],
+     "outlettype": [
+      ""
+     ],
+     "text": "prepend set_tipo"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-14",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "patching_rect": [
+      270,
+      250,
+      50,
+      20
+     ],
+     "outlettype": [
+      "",
+      ""
+     ],
+     "text": "t b b"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-15",
      "maxclass": "message",
      "numinlets": 2,
      "numoutlets": 1,
      "patching_rect": [
-      230,
-      130,
-      120,
-      14
+      270,
+      282,
+      55,
+      20
      ],
-     "text": "prepend set_tipo",
+     "text": "create",
      "outlettype": [
       ""
      ]
@@ -351,20 +412,35 @@
    },
    {
     "box": {
-     "id": "obj-13",
-     "maxclass": "message",
+     "id": "obj-16",
+     "maxclass": "newobj",
      "numinlets": 2,
      "numoutlets": 1,
      "patching_rect": [
-      240,
       130,
-      50,
-      14
+      320,
+      130,
+      22
      ],
-     "text": "create",
      "outlettype": [
       ""
-     ]
+     ],
+     "text": "js opengenius.js"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-17",
+     "maxclass": "comment",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      10,
+      560,
+      680,
+      18
+     ],
+     "text": "Nota de agente: corregido por Antigravity (Google DeepMind) con el modelo Gemini cargado en la sesion — compatibilidad Ableton Live 12 Standard."
     }
    }
   ],
@@ -372,11 +448,50 @@
    {
     "patchline": {
      "source": [
-      "obj-3",
+      "obj-10",
       0
      ],
      "destination": [
       "obj-11",
+      0
+     ],
+     "order": 0
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-10",
+      1
+     ],
+     "destination": [
+      "obj-11",
+      1
+     ],
+     "order": 1
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-3",
+      0
+     ],
+     "destination": [
+      "obj-12",
+      0
+     ],
+     "order": 0
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-12",
+      0
+     ],
+     "destination": [
+      "obj-16",
       0
      ],
      "order": 0
@@ -389,7 +504,7 @@
       0
      ],
      "destination": [
-      "obj-12",
+      "obj-13",
       0
      ],
      "order": 0
@@ -398,11 +513,11 @@
    {
     "patchline": {
      "source": [
-      "obj-12",
+      "obj-13",
       0
      ],
      "destination": [
-      "obj-11",
+      "obj-16",
       1
      ],
      "order": 0
@@ -415,7 +530,7 @@
       0
      ],
      "destination": [
-      "obj-13",
+      "obj-14",
       0
      ],
      "order": 0
@@ -424,11 +539,37 @@
    {
     "patchline": {
      "source": [
-      "obj-13",
+      "obj-14",
+      1
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ],
+     "order": 0
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-14",
       0
      ],
      "destination": [
-      "obj-11",
+      "obj-15",
+      0
+     ],
+     "order": 0
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-15",
+      0
+     ],
+     "destination": [
+      "obj-16",
       1
      ],
      "order": 0
@@ -437,23 +578,30 @@
    {
     "patchline": {
      "source": [
-      "obj-11",
+      "obj-16",
       0
      ],
      "destination": [
-      "obj-10",
+      "obj-9",
       0
      ],
      "order": 0
     }
    }
   ],
-  "dependency_cache": [],
+  "dependency_cache": [
+   {
+    "name": "opengenius.js",
+    "bootpath": ".",
+    "type": "TEXT",
+    "implicit": 1
+   }
+  ],
   "autosave": 0,
   "project": {
    "version": 1,
-   "creationdate": 3879627391,
-   "modificationdate": 3879627391,
+   "creationdate": 3879687368,
+   "modificationdate": 3879687368,
    "viewrect": [
     0.0,
     0.0,
@@ -465,7 +613,13 @@
    "showdependencies": 1,
    "autolocalize": 0,
    "contents": {
-    "patchers": {}
+    "patchers": {},
+    "code": {
+     "opengenius.js": {
+      "kind": "javascript",
+      "local": 1
+     }
+    }
    },
    "layout": {},
    "searchpath": {},
