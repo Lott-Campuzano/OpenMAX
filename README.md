@@ -155,8 +155,8 @@ OpenMAX/
 │   └── openvisual_bridge.py       # puente Max <-> motor OpenCV
 ├── README.md
 ├── LICENSE
-└── presentacion/                  # presentación HTML del repositorio
-    └── index.html
+└── presentacion/                  # ficha de cada dispositivo (Markdown)
+    └── README.md
 ```
 
 ## Cómo funciona por dentro
