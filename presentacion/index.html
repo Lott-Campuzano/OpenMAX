@@ -242,15 +242,17 @@
         <div class="section-intro">
             <span class="accent" style="font-family:'JetBrains Mono',monospace; font-size:0.9rem;">OPENMAX</span>
             <h1>OpenMAX</h1>
-            <p class="subtitle">Siete dispositivos Max for Live de código abierto, generados por código Python + py2max, listos para Ableton Live.</p>
+            <p class="subtitle">Nueve dispositivos Max for Live de código abierto, generados por código Python + py2max, listos para Ableton Live.</p>
             <div class="features">
                 <div class="feature"><span class="num">01</span><div><strong>OpenDrummer</strong><br><span class="muted">Secuenciador MIDI de 16 pasos</span></div></div>
                 <div class="feature"><span class="num">02</span><div><strong>OpenSynth</strong><br><span class="muted">Sintetizador sustractivo monofónico</span></div></div>
                 <div class="feature"><span class="num">03</span><div><strong>OpenChord</strong><br><span class="muted">Efecto MIDI de acordes (8 tipos)</span></div></div>
-                <div class="feature"><span class="num">04</span><div><strong>OpenVisual</strong><br><span class="muted">Visuales de letra con OpenCV</span></div></div>
-                <div class="feature"><span class="num">05</span><div><strong>OpenGrowl</strong><br><span class="muted">Growls Dubstep / DnB / Hybrid Trap</span></div></div>
-                <div class="feature"><span class="num">06</span><div><strong>OpenColor</strong><br><span class="muted">Color Bass y Chiptune</span></div></div>
-                <div class="feature"><span class="num">07</span><div><strong>OpenNature</strong><br><span class="muted">Sonidos naturales estilo Nurture</span></div></div>
+                <div class="feature"><span class="num">04</span><div><strong>OpenGrain</strong><br><span class="muted">Instrumento de granulación</span></div></div>
+                <div class="feature"><span class="num">05</span><div><strong>OpenVisual</strong><br><span class="muted">Visuales de letra con OpenCV</span></div></div>
+                <div class="feature"><span class="num">06</span><div><strong>OpenGrowl</strong><br><span class="muted">Growls Dubstep / DnB / Hybrid Trap</span></div></div>
+                <div class="feature"><span class="num">07</span><div><strong>OpenColor</strong><br><span class="muted">Color Bass y Chiptune</span></div></div>
+                <div class="feature"><span class="num">08</span><div><strong>OpenNature</strong><br><span class="muted">Sonidos naturales estilo Nurture</span></div></div>
+                <div class="feature"><span class="num">09</span><div><strong>OpenGenius</strong><br><span class="muted">Asistente de sonidos estilo Genius</span></div></div>
             </div>
         </div>
         <footer>
@@ -264,7 +266,7 @@
         <p>OpenMAX es una colección de dispositivos Max for Live creados íntegramente en Python mediante la librería <code>py2max</code>. Cada uno genera su archivo <code>.amxd</code> (para Ableton) y <code>.maxpat</code> (para Max) directamente desde el código, sin necesidad de dibujar parches a mano.</p>
         <pre><code>py -3.13 -m pip install py2max
 py -3.13 src/build_devices.py</code></pre>
-        <p>El resultado son <strong>14 archivos</strong> (7 dispositivos × 2 formatos) listos para arrastrar a cualquier pista de Ableton Live.</p>
+        <p>El resultado son <strong>18 archivos</strong> (9 dispositivos × 2 formatos) listos para arrastrar a cualquier pista de Ableton Live.</p>
         <footer>Slide 2 de 7 · Navega con las flechas o los puntos</footer>
     </div>
 
@@ -302,6 +304,17 @@ py -3.13 src/build_devices.py</code></pre>
                     <span class="chip">Chord</span>
                     <span class="chip">Velocity</span>
                     <span class="chip">Hold</span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="tag">Instrumento</div>
+                <h3>OpenGrain</h3>
+                <p>Sintetizador de granular con 4 voces y cadena de efectos: chorus, exciter, bitcrush, saturación, fuzz, delay, reverb, tremolo y sidechain.</p>
+                <div>
+                    <span class="chip">Grain</span>
+                    <span class="chip">Chorus</span>
+                    <span class="chip">Reverb</span>
+                    <span class="chip">Delay</span>
                 </div>
             </div>
         </div>
@@ -355,6 +368,16 @@ py -3.13 src/build_devices.py</code></pre>
                     <span class="chip">Espacio</span>
                 </div>
             </div>
+            <div class="card">
+                <div class="tag">Audio · Asistente</div>
+                <h3>OpenGenius</h3>
+                <p>Describe el sonido que buscas y crea 3 pistas (Drum Kit, Sonido y Loop) usando solo dispositivos nativos de Ableton Live. Sin descargas ni archivos externos.</p>
+                <div>
+                    <span class="chip">Drum Rack</span>
+                    <span class="chip">Operator</span>
+                    <span class="chip">Loop</span>
+                </div>
+            </div>
         </div>
         <footer>Slide 4 de 7</footer>
     </div>
@@ -398,7 +421,7 @@ Salida: ventana OpenCV  ·  opcional grabación MP4</code></pre>
     <div class="slide" id="s6">
         <h2>Estructura del repositorio</h2>
         <pre><code>OpenMAX/
-├── devices/        *.amxd + *.maxpat (7 dispositivos)
+├── devices/        *.amxd + *.maxpat (9 dispositivos)
 ├── src/
 │   ├── build_devices.py   # generador de todos los dispositivos
 │   ├── openvisual_engine.py  # motor OpenCV
