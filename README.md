@@ -1,6 +1,6 @@
 # OpenMAX
 
-Ocho dispositivos **Max for Live** de código abierto, generados por código
+Nueve dispositivos **Max for Live** de código abierto, generados por código
 (Python + [py2max](https://github.com/shakfu/py2max)) y listos para usar en
 Ableton Live.
 
@@ -13,13 +13,14 @@ Ableton Live.
 | **OpenGrowl** | Efecto de audio | Convierte cualquier sample o sonido en growls de Dubstep, Drum & Bass o Hybrid Trap (estilo Bassify) con drive, filtro, wobble y bitcrush |
 | **OpenColor** | Efecto de audio | Convierte cualquier sample o sonido en texturas de Color Bass y Chiptune con bitcrush, arpegiador, filtro y osciladores |
 | **OpenNature** | Efecto de audio | Crea sonidos naturales inspirados en el álbum *Nurture* de Porter Robinson: agua, pasto/viento y ambiente con ruido, pads y delay espacial |
+| **OpenGrain** | Instrumento | Sampler granular: carga un sample y genera nubes de granos con posición, spray, tamaño, pitch y densidad; filtro tipo sampler y 9 efectos (reverb, exciter, bitcrush, delay, saturación, fuzz, chorus, tremolo y sidechain) |
 | **OpenGenius** | Efecto de audio | Asistente de sonidos estilo iTunes Genius: describe el sonido que buscas y crea 3 pistas (kit de batería, sonido y loop) usando solo dispositivos nativos de Ableton Live |
 
 ## Instalación
 
 1. Copia los archivos `.amxd` de [`devices/`](devices/) a tu biblioteca de usuario:
    - **OpenDrummer.amxd** y **OpenChord.amxd** → `Documentos\Ableton\User Library\Max MIDI Effects\`
-   - **OpenSynth.amxd** → `Documentos\Ableton\User Library\Max Instruments\`
+   - **OpenSynth.amxd** y **OpenGrain.amxd** → `Documentos\Ableton\User Library\Max Instruments\`
    - **OpenVisual.amxd**, **OpenGrowl.amxd**, **OpenColor.amxd**, **OpenNature.amxd** y **OpenGenius.amxd** → `Documentos\Ableton\User Library\Max Audio Effects\`
 2. En Live, arrastra el dispositivo desde el navegador de la izquierda:
    - Efectos MIDI → cualquier pista MIDI (antes de un instrumento).
@@ -95,6 +96,22 @@ La nota que entra sigue saliendo tal cual (thru); encima se añaden 3 notas supe
 - **Espacio** – retroalimentación del delay espacial.
 - **Nivel** – volumen de salida.
 
+### OpenGrain (instrumento)
+- **Sample** – arrastra un WAV, AIFF o MP3 al recuadro (desde el navegador de Live o del sistema).
+- **Position** (0–100 %) – punto de lectura del sample.
+- **Spray** (0–100 %) – dispersión aleatoria alrededor de la posición.
+- **Grain** (20–500 ms) – duración de cada grano.
+- **Pitch** (0.25–4×) – velocidad de lectura del grano (transposición).
+- **Density** (1–60 granos/s) – cuántos granos se disparan por segundo.
+- **Level** (0–1) – volumen de salida.
+- **Play** – arranca o detiene el motor de granos.
+- **Cutoff** (20 Hz – 18 kHz) y **Resonance** (0–1) – filtro pasa-bajos tipo sampler.
+- **Efectos** – cada uno tiene su interruptor y su dial de cantidad:
+  - **Reverb**, **Exciter**, **Bitcrush**, **Delay**, **Saturation**, **Fuzz**, **Chorus**, **Tremolo** y **Sidechain**.
+- **Reverb Size** (300–8000 ms), **Delay Time** (40–800 ms), **Delay FB** (0–90 %), **Chorus Rate** (0.1–5 Hz), **Tremolo Rate** (0.1–12 Hz) y **Sidechain Rate** (0.25–8 Hz) ajustan cada efecto.
+
+El **Sidechain** es un ducker rítmico interno (no necesita una entrada externa): baja el volumen al ritmo de *Sidechain Rate* y lo recupera con una envolvente rápida.
+
 ### OpenGenius (efecto de audio)
 - **Describe el sonido que buscas** – escribe en texto libre qué sonido necesitas (ej. "bajo profundo y oscuro", "pad etéreo con mucho reverb", "bombo técnico contundente").
 - **Tipo** – elige entre "Todo", "Sonido", "Loop" o "Batería" para filtrar qué pistas crear.
@@ -111,7 +128,7 @@ py -3.13 -m pip install py2max
 py -3.13 src/build_devices.py
 ```
 
-El script genera los 16 archivos (`8 *.amxd` + `8 *.maxpat`) en `devices/`.
+El script genera los 18 archivos (`9 *.amxd` + `9 *.maxpat`) en `devices/`.
 Todo el patch vive en Python: cambiar un patrón, añadir un control o tocar el cableado es editar `src/build_devices.py` y volver a ejecutarlo.
 
 OpenVisual además usa dos módulos de Python fuera de Max:
@@ -133,7 +150,7 @@ OpenMAX/
 │   ├── OpenGrain.amxd   / .maxpat   (instrumento de granulación)
 │   └── OpenGenius.amxd  / .maxpat   (asistente de sonidos estilo Genius)
 ├── src/
-│   ├── build_devices.py           # generador de los 8 dispositivos
+│   ├── build_devices.py           # generador de los 9 dispositivos
 │   ├── openvisual_engine.py       # motor de video OpenCV
 │   └── openvisual_bridge.py       # puente Max <-> motor OpenCV
 ├── README.md
@@ -151,6 +168,7 @@ OpenMAX/
 - **OpenGrowl** – `plugin~` (entrada de audio) → `*~` (drive) → `tanh~` (distorsión suave) → `lores~` (filtro modulado por LFO con wobble) → `downsample~` (bitcrush) → `*~` (ganancia) → `plugout~`.
 - **OpenColor** – `plugin~` → `selector~` (oscilador: pulse/square/saw/noise) → `downsample~` (bitcrush) → `lores~` (filtro) → `phasor~` (arpegiador) → `*~` (mix seco/wet) → `*~` (ganancia) → `plugout~`.
 - **OpenNature** – `plugin~` → `noise~` → `lores~` (flujo de agua/pasto) y `cycle~` ×2 → `+~` (pad armónico) → `delay~` con retroalimentación (espacio) → `*~` (mezcla) → `*~` (ganancia) → `plugout~`.
+- **OpenGrain** – `buffer~` cargado con `live.drop`; `info~` mide la duración y 4 voces `play~` tocan segmentos (`start <posición> <fin> <ms>`) con ventana `line~` y rotación de voces por `counter`/`sel`. El filtro `lores~` hace de corte tipo sampler y después encadenan chorus (`tapin~`/`tapout~` + `cycle~`), excitador (`hip~` + `overdrive~`), bitcrush (`degrade~`), saturación (`overdrive~`), fuzz (`clip~`), delay con realimentación, reverb (`cverb~`), tremolo (`cycle~`) y un ducker rítmico (`line~` + `metro`). Cada efecto mezcla seco/procesado con `selector~`, así que activarlo no corta el grano.
 - **OpenGenius** – campo de texto + selector de tipo → `[js]` con `LiveAPI` que crea 3 pistas MIDI (`Drum Rack`, `Operator`, clip de audio) y las nombra según la descripción del usuario. Usa exclusivamente dispositivos nativos de Ableton Live; no descarga ni mueve archivos externos.
 
 La sintaxis de cableado MIDI (`makenote → pack → midiformat → midiout`) sigue el patrón de los dispositivos oficiales de Ableton (Max MIDI Sender/Receiver, Analogue Drums) y de los patches BEAP.
