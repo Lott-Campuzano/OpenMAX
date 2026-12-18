@@ -95,7 +95,17 @@ class Bridge:
             pass
 
         if name == "set_mode":
-            state["modo"] = str(valor)
+            # Nota de agente: corregido por Antigravity (Google DeepMind · Gemini)
+            # live.menu envia indice 0/1/2 o texto de etiqueta; normalizamos a letras|auto|svg.
+            s = str(valor).strip().lower()
+            if s in ("0", "letras") or "marcadas" in s:
+                state["modo"] = "letras"
+            elif s in ("1", "auto") or "auto" in s or "plano" in s:
+                state["modo"] = "auto"
+            elif s in ("2", "svg") or "svg" in s:
+                state["modo"] = "svg"
+            else:
+                state["modo"] = "letras"
         elif name == "set_lyrics":
             state["lyrics_path"] = str(valor)
         elif name == "set_svg":

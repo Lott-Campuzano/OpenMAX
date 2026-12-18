@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+devices/openvisual_control.json
+devices/*.tmp
